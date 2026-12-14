@@ -14,7 +14,11 @@ def parse(html: str) -> list[dict[str, str]]:
         anchor = item.select_one("h2 a[href]")
         if anchor is None:
             continue
-        snippet = item.select_one(".b_caption p")
+        snippet = (
+            item.select_one(".b_caption p")
+            or item.select_one("p.b_lineclamp2")
+            or item.select_one("p[class*=b_lineclamp]")
+        )
         results.append(
             {
                 "title": anchor.get_text(" ", strip=True),
