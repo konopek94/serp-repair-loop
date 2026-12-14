@@ -1,6 +1,7 @@
 """Ask Claude Code to fix the parser, then check the fix outside the agent's reach."""
 
 import ast
+import hashlib
 import json
 import os
 import subprocess
@@ -76,15 +77,17 @@ def unsafe(source: str) -> str:
     return ""
 
 
-def changed_files() -> set[str]:
+def snapshot() -> dict[str, str]:
+    """Hash every file the agent must leave alone."""
     out = subprocess.run(
-        ["git", "status", "--porcelain", "--untracked-files=all"],
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=ROOT,
         capture_output=True,
         text=True,
         check=True,
     ).stdout
-    return {line[3:] for line in out.splitlines()}
+    files = [f for f in out.split("\0") if f and f != PARSER and (ROOT / f).is_file()]
+    return {f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in files}
 
 
 def ask_agent(failures: str, budget: float) -> float:
@@ -128,11 +131,11 @@ def repair() -> Outcome:
     failures = run_tests()
     if not failures:
         return Outcome(True, 0, 0.0, "tests already pass")
-    before = changed_files() | {PARSER}
+    before = snapshot()
     cost = 0.0
     for attempt in range(1, MAX_ATTEMPTS + 1):
         cost += ask_agent(failures, BUDGET_USD - cost)
-        touched = changed_files() - before
+        touched = {f for f, _ in before.items() ^ snapshot().items()}
         if touched:
             return Outcome(False, attempt, cost, f"agent touched other files: {sorted(touched)}")
         reason = unsafe((ROOT / PARSER).read_text())
