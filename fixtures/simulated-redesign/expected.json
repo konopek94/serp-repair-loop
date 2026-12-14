@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Sample title number 1",
+    "link": "https://example.com/page-1",
+    "snippet": "Sample snippet text for result 1."
+  },
+  {
+    "title": "Sample title number 2",
+    "link": "https://example.com/page-2",
+    "snippet": "Sample snippet text for result 2."
+  },
+  {
+    "title": "Sample title number 3",
+    "link": "https://example.com/page-3",
+    "snippet": "Sample snippet text for result 3."
+  },
+  {
+    "title": "Sample title number 4",
+    "link": "https://example.com/page-4",
+    "snippet": "Sample snippet text for result 4."
+  },
+  {
+    "title": "Sample title number 5",
+    "link": "https://example.com/page-5",
+    "snippet": "Sample snippet text for result 5."
+  },
+  {
+    "title": "Sample title number 6",
+    "link": "https://example.com/page-6",
+    "snippet": "Sample snippet text for result 6."
+  },
+  {
+    "title": "Sample title number 7",
+    "link": "https://example.com/page-7",
+    "snippet": "Sample snippet text for result 7."
+  },
+  {
+    "title": "Sample title number 8",
+    "link": "https://example.com/page-8",
+    "snippet": "Sample snippet text for result 8."
+  }
+]
