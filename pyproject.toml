@@ -1,0 +1,30 @@
+[project]
+name = "serp-loop"
+version = "0.1.0"
+description = "A loop that notices a broken search-results parser, repairs it, checks the fix and opens a PR"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["beautifulsoup4>=4.12", "httpx>=0.28"]
+
+[project.scripts]
+serp-loop = "serp_loop.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["mypy>=1.15", "pytest>=8", "ruff>=0.11"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "RUF"]
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

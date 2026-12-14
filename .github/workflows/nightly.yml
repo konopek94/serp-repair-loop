@@ -1,0 +1,97 @@
+name: nightly
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      simulate:
+        description: Use a page with a changed layout instead of live pages
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: nightly
+jobs:
+  notice:
+    if: vars.LOOP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      broken: ${{ steps.check.outputs.broken || steps.simulate.outputs.broken }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - id: check
+        if: ${{ !inputs.simulate }}
+        run: uv run --locked serp-loop check
+        env:
+          SEARCHAPI_KEY: ${{ secrets.SEARCHAPI_KEY }}
+      - id: simulate
+        if: ${{ inputs.simulate }}
+        run: uv run --locked serp-loop simulate && echo "broken=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixtures
+          path: fixtures
+
+  repair:
+    needs: notice
+    if: needs.notice.outputs.broken != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixtures
+          path: fixtures
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: uv sync --locked
+      - run: uv run serp-loop repair
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repair
+          if-no-files-found: error
+          path: |
+            run.json
+            src/serp_loop/parser.py
+
+  hand-off:
+    needs: repair
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixtures
+          path: fixtures
+      - uses: actions/download-artifact@v4
+        with:
+          name: repair
+      # This job can write to the repo, so it never runs the parser.
+      - name: Open a PR, or an issue when the repair failed
+        run: |
+          jq -r '"Model: \(.model)\nAttempts: \(.attempts)\nCost: $\(.cost_usd)\n\n```\n\(.detail)\n```"' run.json > body.md
+          if [ "$(jq .fixed run.json)" = "true" ]; then
+            branch="repair/${{ github.run_id }}"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -c "$branch"
+            git add fixtures src/serp_loop/parser.py
+            git commit -m "fix(parser): support a changed page layout"
+            git push origin "$branch"
+            gh pr create --head "$branch" --title "fix(parser): support a changed page layout" --body-file body.md
+          else
+            gh issue create --title "Parser is broken and the repair failed" --body-file body.md
+          fi

@@ -1,0 +1,25 @@
+"""Parse organic results from a Bing results page.
+
+This is the only file the repair agent may edit.
+"""
+
+from bs4 import BeautifulSoup
+
+
+def parse(html: str) -> list[dict[str, str]]:
+    """Return organic results in page order, each with title, link and snippet."""
+    soup = BeautifulSoup(html, "html.parser")
+    results = []
+    for item in soup.select("li.b_algo"):
+        anchor = item.select_one("h2 a[href]")
+        if anchor is None:
+            continue
+        snippet = item.select_one(".b_caption p")
+        results.append(
+            {
+                "title": anchor.get_text(" ", strip=True),
+                "link": str(anchor["href"]),
+                "snippet": snippet.get_text(" ", strip=True) if snippet else "",
+            }
+        )
+    return results
