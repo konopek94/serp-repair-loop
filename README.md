@@ -38,5 +38,5 @@ uv run serp-loop repair     # needs Claude Code
 uv run serp-loop check      # needs SEARCHAPI_KEY
 ```
 
-The nightly job needs the secrets `SEARCHAPI_KEY` and `ANTHROPIC_API_KEY`, and permission for
+The nightly job needs the secrets `SEARCHAPI_KEY` and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`), and permission for
 GitHub Actions to create pull requests (Settings > Actions > General).
