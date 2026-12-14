@@ -17,6 +17,12 @@ def _same_title(a: str, b: str) -> bool:
     return x == y or (min(len(x), len(y)) >= 20 and (x.startswith(y) or y.startswith(x)))
 
 
+def _same_snippet(expected: str, actual: str) -> bool:
+    # The page adds dates and cuts text, so most of the words matching is enough.
+    words = _norm(expected).split()
+    return len(set(words) & set(_norm(actual).split())) >= 0.7 * len(set(words))
+
+
 def problems(expected: Results, actual: Results) -> list[str]:
     """Return what is wrong with `actual`; an empty list means the parser is healthy."""
     if not expected:
@@ -27,7 +33,11 @@ def problems(expected: Results, actual: Results) -> list[str]:
     checks = [
         ("results found", len(found), len(expected)),
         ("titles correct", sum(_same_title(e["title"], a["title"]) for e, a in found), len(found)),
-        ("snippets present", sum(bool(a["snippet"]) for _, a in with_snippet), len(with_snippet)),
+        (
+            "snippets correct",
+            sum(_same_snippet(e["snippet"], a["snippet"]) for e, a in with_snippet),
+            len(with_snippet),
+        ),
     ]
     out = [f"{name}: {ok}/{total}" for name, ok, total in checks if ok < total * MIN_MATCH]
     extra = len(actual) - len(found)

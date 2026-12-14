@@ -120,11 +120,15 @@ def ask_agent(failures: str, budget: float) -> float:
         timeout=900,
     )
     try:
-        return float(json.loads(result.stdout)["total_cost_usd"])
+        reply = json.loads(result.stdout)
+        cost = float(reply["total_cost_usd"])
     except (ValueError, KeyError, TypeError) as error:
         raise RuntimeError(
             f"claude exited {result.returncode}: {(result.stderr or result.stdout)[-800:]}"
         ) from error
+    if reply.get("is_error") and cost == 0:  # for example, no API key
+        raise RuntimeError(str(reply.get("result")))
+    return cost
 
 
 def repair() -> Outcome:

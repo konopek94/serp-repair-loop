@@ -14,9 +14,11 @@ def test_empty_parse_is_reported() -> None:
     assert problems(expected, []) == ["results found: 0/8"]
 
 
-def test_lost_snippets_are_reported() -> None:
+@pytest.mark.parametrize("snippet", ["", "some other text from the page"])
+def test_wrong_snippets_are_reported(snippet: str) -> None:
     _, expected = load(FIXTURES / "synthetic-basic")
-    assert problems(expected, [{**r, "snippet": ""} for r in expected]) == ["snippets present: 0/8"]
+    actual = [{**r, "snippet": snippet} for r in expected]
+    assert problems(expected, actual) == ["snippets correct: 0/8"]
 
 
 def test_empty_reference_is_an_error_not_a_pass() -> None:
