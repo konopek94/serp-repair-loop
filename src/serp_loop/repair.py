@@ -134,7 +134,10 @@ def repair() -> Outcome:
     before = snapshot()
     cost = 0.0
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        cost += ask_agent(failures, BUDGET_USD - cost)
+        try:
+            cost += ask_agent(failures, BUDGET_USD - cost)
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+            return Outcome(False, attempt, cost, f"the agent did not run: {error}")
         touched = {f for f, _ in before.items() ^ snapshot().items()}
         if touched:
             return Outcome(False, attempt, cost, f"agent touched other files: {sorted(touched)}")

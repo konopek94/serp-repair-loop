@@ -51,3 +51,15 @@ def test_gives_up_when_the_budget_is_spent(repo: Path, monkeypatch: pytest.Monke
     monkeypatch.setattr(repair, "ask_agent", lambda failures, budget: repair.BUDGET_USD)
     outcome = repair.repair()
     assert not outcome.fixed and outcome.attempts == 1
+
+
+def test_agent_that_cannot_run_is_a_failed_repair(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_key(failures: str, budget: float) -> float:
+        raise RuntimeError("no API key")
+
+    monkeypatch.setattr(repair, "run_tests", lambda: "1 failed")
+    monkeypatch.setattr(repair, "ask_agent", no_key)
+    outcome = repair.repair()
+    assert not outcome.fixed and "no API key" in outcome.detail
