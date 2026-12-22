@@ -21,6 +21,20 @@ def test_wrong_snippets_are_reported(snippet: str) -> None:
     assert problems(expected, actual) == ["snippets correct: 0/8"]
 
 
+def test_cut_list_items_must_match_the_reference_exactly() -> None:
+    items = [" ".join(f"item{i}word{n}" for n in range(40)) for i in range(3)]
+    expected = [{"title": "t", "link": "l", "snippet": " ".join(items)}]
+    cut = " ".join(" ".join(item.split()[:10]) + " …" for item in items)
+
+    def check(snippet: str) -> list[str]:
+        return problems(expected, [{"title": "t", "link": "l", "snippet": snippet}])
+
+    assert check(cut) == []
+    assert check(cut.replace("item1word3", "other")) == ["snippets correct: 0/1"]
+    assert check(cut.replace(" …", "")) == ["snippets correct: 0/1"]
+    assert check("item0word0 …") == ["snippets correct: 0/1"]
+
+
 def test_empty_reference_is_an_error_not_a_pass() -> None:
     with pytest.raises(ValueError):
         problems([], [])

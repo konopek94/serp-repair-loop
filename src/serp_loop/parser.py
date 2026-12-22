@@ -19,11 +19,13 @@ def parse(html: str) -> list[dict[str, str]]:
             or item.select_one("p.b_lineclamp2")
             or item.select_one("p[class*=b_lineclamp]")
         )
+        # Some results show a list instead of a paragraph.
+        parts = [snippet] if snippet else item.select(".b_caption .lisn_content li")
         results.append(
             {
                 "title": anchor.get_text(" ", strip=True),
                 "link": str(anchor["href"]),
-                "snippet": snippet.get_text(" ", strip=True) if snippet else "",
+                "snippet": " ".join(p.get_text(" ", strip=True) for p in parts),
             }
         )
     return results

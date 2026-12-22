@@ -3,6 +3,7 @@
 import re
 
 MIN_MATCH = 0.9
+MIN_CUT_WORDS = 20
 
 Results = list[dict[str, str]]
 
@@ -20,7 +21,15 @@ def _same_title(a: str, b: str) -> bool:
 def _same_snippet(expected: str, actual: str) -> bool:
     # The page adds dates and cuts text, so most of the words matching is enough.
     words = _norm(expected).split()
-    return len(set(words) & set(_norm(actual).split())) >= 0.7 * len(set(words))
+    if len(set(words) & set(_norm(actual).split())) >= 0.7 * len(set(words)):
+        return True
+    # The reference can hold the full text of list items the page cuts with an ellipsis.
+    # The missing words are not on the page, so each visible piece must match exactly instead.
+    if "…" not in actual or len(_norm(actual).split()) < MIN_CUT_WORDS:
+        return False
+    return all(
+        f" {_norm(piece)} " in f" {' '.join(words)} " for piece in actual.split("…") if _norm(piece)
+    )
 
 
 def problems(expected: Results, actual: Results) -> list[str]:
